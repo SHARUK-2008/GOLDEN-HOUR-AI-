@@ -1,4 +1,4 @@
-from sqlalchemy import Column, DateTime, Float, Integer, String, Text
+from sqlalchemy import Boolean, Column, DateTime, Float, Integer, String, Text
 from sqlalchemy.sql import func
 
 from database import Base
@@ -17,8 +17,33 @@ class Emergency(Base):
     longitude = Column(Float, nullable=False)
     severity = Column(String(50), nullable=False, index=True)
     status = Column(String(50), nullable=False, default="reported", index=True)
+    assigned_hospital_id = Column(String(64), nullable=True)
+    assigned_hospital_name = Column(String(200), nullable=True)
+    assigned_ambulance_id = Column(String(64), nullable=True)
+    assigned_eta_minutes = Column(Integer, nullable=True)
     created_at = Column(
         DateTime(timezone=True),
         server_default=func.now(),
+        nullable=False,
+    )
+
+
+class Ambulance(Base):
+    """SQLAlchemy model for registered ambulance drivers/units."""
+
+    __tablename__ = "ambulances"
+
+    ambulance_id = Column(String(64), primary_key=True, index=True)
+    ambulance_name = Column(String(120), nullable=False)
+    vehicle_number = Column(String(64), nullable=False)
+    unit_type = Column(String(80), nullable=False, default="ALS (Registered Unit)")
+    latitude = Column(Float, nullable=False)
+    longitude = Column(Float, nullable=False)
+    status = Column(String(50), nullable=False, default="available", index=True)
+    is_simulated = Column(Boolean, nullable=False, default=False)
+    updated_at = Column(
+        DateTime(timezone=True),
+        server_default=func.now(),
+        onupdate=func.now(),
         nullable=False,
     )

@@ -60,6 +60,10 @@ class EmergencyResponse(BaseModel):
     longitude: float
     severity: str
     status: str
+    assigned_hospital_id: str | None = None
+    assigned_hospital_name: str | None = None
+    assigned_ambulance_id: str | None = None
+    assigned_eta_minutes: int | None = None
     created_at: datetime
 
     model_config = ConfigDict(from_attributes=True)
@@ -101,6 +105,31 @@ class TtsRequest(BaseModel):
 
     text: str = Field(..., min_length=1)
     language: SupportedLanguage = Field(default="en")
+
+
+class DispatchConfirmRequest(BaseModel):
+    """Dispatcher approval payload assigning a hospital and ambulance."""
+
+    hospital_id: str = Field(..., min_length=1, examples=["HOSP-CHN-01"])
+    ambulance_id: str = Field(..., min_length=1, examples=["AMB-TN01-108"])
+
+
+class AmbulanceLoginRequest(BaseModel):
+    """Driver login/registration payload with ambulance name, van ID, and GPS."""
+
+    ambulance_name: str = Field(..., min_length=1, max_length=120, examples=["GoldenHour Rescue 1"])
+    van_id: str = Field(..., min_length=1, max_length=64, examples=["TN-01-AMB-777"])
+    latitude: float = Field(..., ge=-90.0, le=90.0, examples=[12.9718])
+    longitude: float = Field(..., ge=-180.0, le=180.0, examples=[80.0431])
+    unit_type: str = Field(default="ALS (Registered Unit)", max_length=80)
+
+    @field_validator("ambulance_name", "van_id")
+    @classmethod
+    def strip_required(cls, value: str) -> str:
+        cleaned = value.strip()
+        if not cleaned:
+            raise ValueError("Field cannot be blank.")
+        return cleaned
 
 
 class BystanderReportResponse(BaseModel):

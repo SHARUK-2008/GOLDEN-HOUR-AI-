@@ -4,11 +4,14 @@ from contextlib import asynccontextmanager
 from dotenv import load_dotenv
 from fastapi import FastAPI, HTTPException, status
 from fastapi.middleware.cors import CORSMiddleware
+from sqlalchemy import text
 from sqlalchemy.exc import SQLAlchemyError
 
 from database import Base, check_database_connection, engine
 import models  # noqa: F401  Ensure SQLAlchemy models are registered before create_all
+from routes.ambulance import router as ambulance_router
 from routes.bystander import router as bystander_router
+from routes.dispatcher import router as dispatcher_router
 from routes.emergency import router as emergency_router
 
 load_dotenv()
@@ -24,8 +27,16 @@ def get_cors_origins() -> list[str]:
 
 @asynccontextmanager
 async def lifespan(_: FastAPI):
-    """Create database tables on application startup."""
+    """Create database tables and ensure Day 3 columns exist on startup."""
     Base.metadata.create_all(bind=engine)
+    with engine.begin() as connection:
+        for ddl in (
+            "ALTER TABLE emergencies ADD COLUMN IF NOT EXISTS assigned_hospital_id VARCHAR(64)",
+            "ALTER TABLE emergencies ADD COLUMN IF NOT EXISTS assigned_hospital_name VARCHAR(200)",
+            "ALTER TABLE emergencies ADD COLUMN IF NOT EXISTS assigned_ambulance_id VARCHAR(64)",
+            "ALTER TABLE emergencies ADD COLUMN IF NOT EXISTS assigned_eta_minutes INTEGER",
+        ):
+            connection.execute(text(ddl))
     yield
 
 
@@ -46,6 +57,8 @@ app.add_middleware(
 
 app.include_router(emergency_router)
 app.include_router(bystander_router)
+app.include_router(dispatcher_router)
+app.include_router(ambulance_router)
 
 
 @app.get("/health", tags=["Health"])

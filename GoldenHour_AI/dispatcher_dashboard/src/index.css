@@ -1,0 +1,40 @@
+@import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap');
+
+:root {
+  --navy: #0f172a;
+  --slate: #475569;
+  --muted: #64748b;
+  --coral: #e11d48;
+  --teal: #0d9488;
+  --amber: #d97706;
+  --border: #e2e8f0;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+  font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+  color: var(--navy);
+  background: radial-gradient(circle at 8% 12%, rgba(153, 246, 228, 0.45), transparent 36%),
+    radial-gradient(circle at 92% 16%, rgba(254, 205, 211, 0.45), transparent 38%),
+    radial-gradient(circle at 50% 95%, rgba(191, 219, 254, 0.4), transparent 40%),
+    #f6f8fc;
+  min-height: 100vh;
+}
+
+.glass-card {
+  background: rgba(255, 255, 255, 0.84);
+  backdrop-filter: blur(18px);
+  -webkit-backdrop-filter: blur(18px);
+  border: 1px solid rgba(255, 255, 255, 0.95);
+  box-shadow: 0 12px 32px rgba(15, 23, 42, 0.06), 0 2px 8px rgba(13, 148, 136, 0.04);
+  border-radius: 20px;
+}
+
+.leaflet-container {
+  border-radius: 16px;
+  font-family: inherit;
+}
