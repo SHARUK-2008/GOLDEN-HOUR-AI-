@@ -8,6 +8,7 @@ from sqlalchemy.exc import SQLAlchemyError
 
 from database import Base, check_database_connection, engine
 import models  # noqa: F401  Ensure SQLAlchemy models are registered before create_all
+from routes.bystander import router as bystander_router
 from routes.emergency import router as emergency_router
 
 load_dotenv()
@@ -44,6 +45,7 @@ app.add_middleware(
 )
 
 app.include_router(emergency_router)
+app.include_router(bystander_router)
 
 
 @app.get("/health", tags=["Health"])

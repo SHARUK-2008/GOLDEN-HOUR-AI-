@@ -1,0 +1,175 @@
+"""AI services for Whisper speech-to-text and Gemini emergency extraction."""
+
+import base64
+import io
+import json
+import os
+import re
+from concurrent.futures import ThreadPoolExecutor
+from typing import Any
+
+from dotenv import load_dotenv
+from google import genai
+from openai import OpenAI
+
+load_dotenv(override=True)
+
+ALLOWED_SEVERITIES = {"low", "medium", "high", "critical"}
+
+
+def transcribe_audio(
+    audio_bytes: bytes,
+    filename: str = "report.m4a",
+    language: str | None = None,
+) -> str:
+    """Transcribe regional-language emergency audio using OpenAI Whisper."""
+    api_key = os.getenv("OPENAI_API_KEY", "").strip()
+    if not api_key:
+        raise RuntimeError("OPENAI_API_KEY environment variable is not set.")
+
+    client = OpenAI(api_key=api_key)
+    audio_file = io.BytesIO(audio_bytes)
+    audio_file.name = filename or "report.m4a"
+
+    kwargs: dict[str, Any] = {
+        "model": "whisper-1",
+        "file": audio_file,
+    }
+    if language and language.strip().lower() in {"en", "ta", "te", "hi"}:
+        kwargs["language"] = language.strip().lower()
+
+    transcription = client.audio.transcriptions.create(**kwargs)
+    text = getattr(transcription, "text", "") or ""
+    cleaned = text.strip()
+    if not cleaned:
+        raise ValueError("Whisper returned an empty transcription.")
+    return cleaned
+
+
+def _strip_json_fences(raw_text: str) -> str:
+    """Remove optional Markdown code fences around JSON output."""
+    cleaned = raw_text.strip()
+    cleaned = re.sub(r"^```(?:json)?\s*", "", cleaned)
+    cleaned = re.sub(r"\s*```$", "", cleaned)
+    return cleaned.strip()
+
+
+def _fallback_extract(transcript: str, language_hint: str) -> dict[str, Any]:
+    """Fast deterministic extraction if Gemini API is slow or unavailable."""
+    lower = transcript.lower()
+    if any(k in lower for k in ("cardiac", "heart", "chest pain", "unconscious", "collapse")):
+        emergency_type = "cardiac_arrest"
+        severity = "critical"
+    elif any(k in lower for k in ("burn", "fire", "scald", "shock")):
+        emergency_type = "burns"
+        severity = "high"
+    elif any(k in lower for k in ("choke", "choking", "breathing", "asthma", "suffocating")):
+        emergency_type = "choking"
+        severity = "critical"
+    elif any(k in lower for k in ("fracture", "broken", "bone", "spine", "neck")):
+        emergency_type = "fracture"
+        severity = "high"
+    elif any(k in lower for k in ("accident", "crash", "bleed", "blood", "wound", "cut")):
+        emergency_type = "road_accident"
+        severity = "high"
+    else:
+        emergency_type = "medical_emergency"
+        severity = "medium"
+
+    return {
+        "emergency_type": emergency_type,
+        "patient_condition": transcript,
+        "injury_details": transcript if any(k in lower for k in ("bleed", "burn", "fracture", "cut", "leg", "arm", "head")) else None,
+        "severity": severity,
+        "detected_language": language_hint or "en",
+    }
+
+
+def extract_emergency_details(
+    transcript: str,
+    language_hint: str = "en",
+) -> dict[str, Any]:
+    """Use Gemini API to structure an unstructured regional-language emergency report."""
+    api_key = os.getenv("GEMINI_API_KEY", "").strip()
+    if not api_key:
+        raise RuntimeError("GEMINI_API_KEY environment variable is not set.")
+
+    client = genai.Client(api_key=api_key, http_options={"timeout": 8_000})
+    prompt = f"""You are an emergency triage extraction assistant for GoldenHour AI.
+Convert the following bystander emergency report (which may be in Tamil, Telugu, Hindi, English, or code-mixed) into a strict JSON object.
+Do not invent facts not present in the report, and do not give medical advice.
+
+Bystander report (language hint: {language_hint}):
+\"\"\"{transcript}\"\"\"
+
+Return ONLY valid JSON with these exact keys:
+- "emergency_type": short snake_case category (e.g., "road_accident", "cardiac_arrest", "burns", "bleeding", "choking", "fracture", "medical_emergency")
+- "patient_condition": concise English description of the patient's state
+- "injury_details": concise English description of visible injuries, or null if none mentioned
+- "severity": one of "low", "medium", "high", "critical"
+- "detected_language": ISO 639-1 code ("en", "ta", "te", "hi", or best match)
+"""
+
+    executor = ThreadPoolExecutor(max_workers=1)
+    try:
+        future = executor.submit(
+            client.interactions.create,
+            model="gemini-3.5-flash-lite",
+            input=prompt,
+            store=False,
+        )
+        interaction = future.result(timeout=6.0)
+        raw_output = interaction.output_text or ""
+        parsed = json.loads(_strip_json_fences(raw_output))
+    except Exception:
+        return _fallback_extract(transcript, language_hint)
+    finally:
+        executor.shutdown(wait=False, cancel_futures=True)
+
+    severity = str(parsed.get("severity", "high")).strip().lower()
+    if severity not in ALLOWED_SEVERITIES:
+        severity = "high"
+
+    emergency_type = str(parsed.get("emergency_type", "medical_emergency")).strip() or "medical_emergency"
+    patient_condition = str(parsed.get("patient_condition", transcript)).strip() or transcript
+    injury_details = parsed.get("injury_details")
+    if injury_details is not None:
+        injury_details = str(injury_details).strip() or None
+    detected_language = str(parsed.get("detected_language", language_hint)).strip().lower() or "en"
+
+    return {
+        "emergency_type": emergency_type[:100],
+        "patient_condition": patient_condition,
+        "injury_details": injury_details,
+        "severity": severity,
+        "detected_language": detected_language,
+    }
+
+
+def synthesize_speech(text: str, language: str = "en") -> bytes:
+    """Generate natural regional-language speech (WAV) using Gemini TTS."""
+    api_key = os.getenv("GEMINI_API_KEY", "").strip()
+    if not api_key:
+        raise RuntimeError("GEMINI_API_KEY environment variable is not set.")
+
+    lang_names = {
+        "en": "English",
+        "ta": "Tamil",
+        "te": "Telugu",
+        "hi": "Hindi",
+    }
+    lang_label = lang_names.get(language.lower(), "English")
+    client = genai.Client(
+        api_key=api_key,
+        http_options={"api_version": "v1beta", "timeout": 25_000},
+    )
+
+    interaction = client.interactions.create(
+        model="gemini-3.8-flash-tts",
+        input=f"Read the following medical first-aid instructions clearly and calmly in {lang_label}:\n\n{text}",
+        response_modalities=["audio"],
+        store=False,
+    )
+    if not interaction.output_audio or not interaction.output_audio.data:
+        raise RuntimeError("Gemini TTS returned no audio data.")
+    return base64.b64decode(interaction.output_audio.data)
