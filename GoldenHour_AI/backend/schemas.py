@@ -132,6 +132,33 @@ class AmbulanceLoginRequest(BaseModel):
         return cleaned
 
 
+class HospitalLoginRequest(BaseModel):
+    """Hospital registration/login payload with name, location, and capacity."""
+
+    hospital_id: str | None = Field(default=None, max_length=64)
+    name: str = Field(..., min_length=1, max_length=200, examples=["Saveetha Emergency Center"])
+    area: str = Field(default="Chennai", max_length=200)
+    latitude: float = Field(..., ge=-90.0, le=90.0, examples=[12.9718])
+    longitude: float = Field(..., ge=-180.0, le=180.0, examples=[80.0431])
+    er_available: bool = True
+    icu_beds_available: int = Field(default=6, ge=0, le=500)
+    general_beds_available: int = Field(default=20, ge=0, le=2000)
+    doctors_on_duty: int = Field(default=8, ge=0, le=200)
+    specialties: list[str] = Field(default_factory=lambda: ["trauma", "cardiac", "general_emergency"])
+    equipment: list[str] = Field(default_factory=lambda: ["Ventilator", "Defibrillator", "CT Scan", "Blood Bank"])
+    specialists_on_duty: list[str] = Field(default_factory=lambda: ["Trauma Surgeon", "Cardiologist"])
+    phone: str = Field(default="+91-44-0000-0108", max_length=64)
+
+
+class HospitalResourcesUpdate(BaseModel):
+    """Payload for hospital staff to update live bed/ER/doctor availability."""
+
+    er_available: bool | None = None
+    icu_beds_available: int | None = Field(default=None, ge=0, le=500)
+    general_beds_available: int | None = Field(default=None, ge=0, le=2000)
+    doctors_on_duty: int | None = Field(default=None, ge=0, le=200)
+
+
 class BystanderReportResponse(BaseModel):
     """Combined response containing the saved emergency and first-aid guidance."""
 

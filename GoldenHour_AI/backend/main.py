@@ -13,6 +13,7 @@ from routes.ambulance import router as ambulance_router
 from routes.bystander import router as bystander_router
 from routes.dispatcher import router as dispatcher_router
 from routes.emergency import router as emergency_router
+from routes.hospital import router as hospital_router
 
 load_dotenv()
 
@@ -59,6 +60,7 @@ app.include_router(emergency_router)
 app.include_router(bystander_router)
 app.include_router(dispatcher_router)
 app.include_router(ambulance_router)
+app.include_router(hospital_router)
 
 
 @app.get("/health", tags=["Health"])

@@ -123,7 +123,7 @@ def get_driver_assignment(
         }
 
     hospital = (
-        get_hospital_by_id(emergency.assigned_hospital_id)
+        get_hospital_by_id(emergency.assigned_hospital_id, db=db)
         if emergency.assigned_hospital_id
         else None
     )

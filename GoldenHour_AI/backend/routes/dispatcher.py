@@ -76,16 +76,18 @@ def _build_summary_report(
     }
 
 
-@router.get("/hospitals", summary="List all 10 simulated Chennai hospitals")
+@router.get("/hospitals", summary="List all live and simulated Chennai hospitals")
 def get_hospitals(
     lat: float | None = Query(default=None, ge=-90.0, le=90.0),
     lng: float | None = Query(default=None, ge=-180.0, le=180.0),
+    db: Session = Depends(get_db),
 ) -> dict[str, Any]:
-    """Return all 10 simulated hospitals, optionally sorted by distance from lat/lng."""
+    """Return all live + simulated hospitals, optionally sorted by distance from lat/lng."""
+    hospitals = list_hospitals_with_distance(lat, lng, db=db)
     return {
         "is_simulated": True,
-        "count": 10,
-        "hospitals": list_hospitals_with_distance(lat, lng),
+        "count": len(hospitals),
+        "hospitals": hospitals,
     }
 
 
@@ -127,6 +129,7 @@ def get_recommendations(
         severity=emergency.severity,
         latitude=emergency.latitude,
         longitude=emergency.longitude,
+        db=db,
     )
     ambulance_rec = recommend_ambulances(
         latitude=emergency.latitude,
@@ -165,7 +168,7 @@ def confirm_dispatch(
             detail=f"Emergency with ID {emergency_id} not found.",
         )
 
-    hospital = get_hospital_by_id(payload.hospital_id)
+    hospital = get_hospital_by_id(payload.hospital_id, db=db)
     if hospital is None:
         raise HTTPException(
             status_code=status.HTTP_404_NOT_FOUND,
@@ -227,7 +230,7 @@ def get_summary_report(
         )
 
     hospital = (
-        get_hospital_by_id(emergency.assigned_hospital_id)
+        get_hospital_by_id(emergency.assigned_hospital_id, db=db)
         if emergency.assigned_hospital_id
         else None
     )

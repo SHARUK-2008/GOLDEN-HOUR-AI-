@@ -1,0 +1,102 @@
+@import url('https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=Space+Grotesk:wght@600;700&display=swap');
+
+:root {
+  --ink: #1c1917;
+  --muted: #57534e;
+  --gold: #d97706;
+  --gold-bright: #f59e0b;
+  --coral: #e11d48;
+  --teal: #0d9488;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+  font-family: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, sans-serif;
+  color: var(--ink);
+  background:
+    radial-gradient(circle at 12% 10%, rgba(251, 191, 36, 0.22), transparent 38%),
+    radial-gradient(circle at 88% 14%, rgba(245, 158, 11, 0.18), transparent 36%),
+    radial-gradient(circle at 50% 94%, rgba(254, 243, 199, 0.55), transparent 44%),
+    linear-gradient(180deg, #ffffff 0%, #fffdf7 55%, #fef9ee 100%);
+  min-height: 100vh;
+}
+
+h1, h2, h3, .display-font {
+  font-family: 'Space Grotesk', 'Plus Jakarta Sans', sans-serif;
+}
+
+.neon-glass {
+  background: rgba(255, 255, 255, 0.90);
+  backdrop-filter: blur(22px);
+  -webkit-backdrop-filter: blur(22px);
+  border: 1.5px solid rgba(245, 158, 11, 0.28);
+  box-shadow:
+    0 18px 42px rgba(180, 83, 9, 0.08),
+    0 4px 14px rgba(245, 158, 11, 0.08),
+    inset 0 1px 0 rgba(255, 255, 255, 0.98);
+  border-radius: 24px;
+  transition: transform 0.22s ease, box-shadow 0.22s ease, border-color 0.22s ease;
+}
+
+.neon-glass-hover:hover {
+  transform: translateY(-4px);
+  border-color: rgba(217, 119, 6, 0.6);
+  box-shadow:
+    0 24px 52px rgba(217, 119, 6, 0.16),
+    0 6px 20px rgba(251, 191, 36, 0.18);
+}
+
+.gold-pill {
+  background: linear-gradient(135deg, #fef3c7, #fde68a);
+  color: #92400e;
+  border: 1px solid rgba(245, 158, 11, 0.48);
+}
+
+.purple-pill {
+  background: linear-gradient(135deg, #fffbeb, #fef3c7);
+  color: #b45309;
+  border: 1px solid rgba(217, 119, 6, 0.38);
+}
+
+.btn-neon-primary {
+  background: linear-gradient(135deg, #f59e0b 0%, #d97706 60%, #b45309 100%);
+  color: #ffffff;
+  border: none;
+  box-shadow: 0 10px 24px rgba(217, 119, 6, 0.28);
+  transition: transform 0.18s ease, box-shadow 0.18s ease;
+}
+
+.btn-neon-primary:hover {
+  transform: translateY(-1px);
+  box-shadow: 0 14px 30px rgba(217, 119, 6, 0.40);
+}
+
+.btn-gold {
+  background: linear-gradient(135deg, #1c1917, #292524);
+  color: #fde68a;
+  border: 1px solid rgba(245, 158, 11, 0.45);
+  box-shadow: 0 10px 22px rgba(28, 25, 23, 0.18);
+}
+
+.leaflet-container {
+  border-radius: 18px;
+  font-family: inherit;
+  border: 1.5px solid rgba(245, 158, 11, 0.28);
+}
+
+@keyframes pulseAlert {
+  0%, 100% {
+    box-shadow: 0 0 0 0 rgba(225, 29, 72, 0.5);
+  }
+  50% {
+    box-shadow: 0 0 0 14px rgba(225, 29, 72, 0);
+  }
+}
+
+.alert-pulse {
+  animation: pulseAlert 1.4s infinite;
+}

@@ -7,6 +7,10 @@ initial GoldenHour AI prototype.
 import math
 from typing import Any
 
+from sqlalchemy.orm import Session
+
+from models import Hospital
+
 SIMULATED_HOSPITALS: list[dict[str, Any]] = [
     {
         "hospital_id": "HOSP-CHN-01",
@@ -231,13 +235,51 @@ def infer_requirements(
     }
 
 
+def _db_hospital_to_dict(hosp: Hospital) -> dict[str, Any]:
+    """Convert a Hospital ORM row into the standard hospital dictionary."""
+    return {
+        "hospital_id": hosp.hospital_id,
+        "name": hosp.name,
+        "area": hosp.area,
+        "latitude": hosp.latitude,
+        "longitude": hosp.longitude,
+        "er_available": hosp.er_available,
+        "icu_beds_available": hosp.icu_beds_available,
+        "general_beds_available": hosp.general_beds_available,
+        "specialties": list(hosp.specialties or []),
+        "equipment": list(hosp.equipment or []),
+        "doctors_on_duty": hosp.doctors_on_duty,
+        "specialists_on_duty": list(hosp.specialists_on_duty or []),
+        "phone": hosp.phone,
+        "is_simulated": False,
+    }
+
+
+def list_all_hospitals(db: Session | None = None) -> list[dict[str, Any]]:
+    """Return live registered hospitals from PostgreSQL plus simulated Chennai hospitals."""
+    hospitals: list[dict[str, Any]] = []
+    seen_ids: set[str] = set()
+
+    if db is not None:
+        rows = db.query(Hospital).order_by(Hospital.updated_at.desc()).all()
+        for row in rows:
+            hospitals.append(_db_hospital_to_dict(row))
+            seen_ids.add(row.hospital_id)
+
+    for sim in SIMULATED_HOSPITALS:
+        if sim["hospital_id"] not in seen_ids:
+            hospitals.append(dict(sim))
+    return hospitals
+
+
 def list_hospitals_with_distance(
     latitude: float | None = None,
     longitude: float | None = None,
+    db: Session | None = None,
 ) -> list[dict[str, Any]]:
-    """Return all 10 simulated hospitals, optionally enriched with distance/ETA."""
+    """Return all hospitals (live + simulated), optionally enriched with distance/ETA."""
     results: list[dict[str, Any]] = []
-    for hosp in SIMULATED_HOSPITALS:
+    for hosp in list_all_hospitals(db):
         item = dict(hosp)
         if latitude is not None and longitude is not None:
             dist = round(haversine_km(latitude, longitude, hosp["latitude"], hosp["longitude"]), 2)
@@ -256,6 +298,7 @@ def recommend_hospitals(
     severity: str,
     latitude: float,
     longitude: float,
+    db: Session | None = None,
 ) -> dict[str, Any]:
     """Filter eligible hospitals by critical needs and rank the best matches."""
     reqs = infer_requirements(emergency_type, patient_condition, injury_details, severity)
@@ -264,7 +307,7 @@ def recommend_hospitals(
     requires_icu = reqs["requires_icu"]
 
     ranked: list[dict[str, Any]] = []
-    for hosp in SIMULATED_HOSPITALS:
+    for hosp in list_all_hospitals(db):
         if not hosp["er_available"]:
             continue
         if requires_icu and hosp["icu_beds_available"] <= 0:
@@ -284,7 +327,8 @@ def recommend_hospitals(
         specialty_score = 30.0 if specialty_match else 8.0
         equip_score = equip_ratio * 20.0
         capacity_score = min(15.0, hosp["icu_beds_available"] * 0.9 + hosp["doctors_on_duty"] * 0.25)
-        total_score = round(proximity_score + specialty_score + equip_score + capacity_score, 1)
+        live_bonus = 6.0 if not hosp["is_simulated"] else 0.0
+        total_score = round(proximity_score + specialty_score + equip_score + capacity_score + live_bonus, 1)
 
         reasons: list[str] = []
         if specialty_match:
@@ -318,8 +362,16 @@ def recommend_hospitals(
     }
 
 
-def get_hospital_by_id(hospital_id: str) -> dict[str, Any] | None:
-    """Look up a simulated hospital by ID."""
+def get_hospital_by_id(
+    hospital_id: str,
+    db: Session | None = None,
+) -> dict[str, Any] | None:
+    """Look up a hospital by ID in PostgreSQL first, then simulated registry."""
+    if db is not None:
+        row = db.query(Hospital).filter(Hospital.hospital_id == hospital_id).first()
+        if row is not None:
+            return _db_hospital_to_dict(row)
+
     for hosp in SIMULATED_HOSPITALS:
         if hosp["hospital_id"] == hospital_id:
             return dict(hosp)

@@ -17,33 +17,82 @@ load_dotenv(override=True)
 ALLOWED_SEVERITIES = {"low", "medium", "high", "critical"}
 
 
+def _guess_audio_mime(filename: str) -> str:
+    lower = (filename or "").lower()
+    if lower.endswith(".wav"):
+        return "audio/wav"
+    if lower.endswith(".mp3"):
+        return "audio/mp3"
+    if lower.endswith(".ogg"):
+        return "audio/ogg"
+    if lower.endswith(".webm"):
+        return "audio/webm"
+    return "audio/mp4"
+
+
+def _transcribe_with_gemini(
+    audio_bytes: bytes,
+    filename: str = "report.m4a",
+    language: str | None = None,
+) -> str:
+    """Transcribe regional-language emergency audio using Gemini."""
+    gemini_key = os.getenv("GEMINI_API_KEY", "").strip()
+    if not gemini_key:
+        raise RuntimeError("Neither OpenAI Whisper nor GEMINI_API_KEY is available.")
+
+    client = genai.Client(api_key=gemini_key, http_options={"timeout": 20_000})
+    mime_type = _guess_audio_mime(filename)
+    audio_b64 = base64.b64encode(audio_bytes).decode("utf-8")
+    lang_note = f" (spoken in {language})" if language else ""
+
+    interaction = client.interactions.create(
+        model="gemini-3.5-flash-lite",
+        input=[
+            {"type": "audio", "mime_type": mime_type, "data": audio_b64},
+            {
+                "type": "text",
+                "text": (
+                    f"Transcribe this emergency voice report{lang_note} verbatim. "
+                    "Return ONLY the spoken words, with no extra commentary."
+                ),
+            },
+        ],
+        store=False,
+    )
+    cleaned = (interaction.output_text or "").strip()
+    if not cleaned:
+        raise ValueError("Gemini returned an empty transcription.")
+    return cleaned
+
+
 def transcribe_audio(
     audio_bytes: bytes,
     filename: str = "report.m4a",
     language: str | None = None,
 ) -> str:
-    """Transcribe regional-language emergency audio using OpenAI Whisper."""
+    """Transcribe emergency audio via OpenAI Whisper, falling back to Gemini."""
     api_key = os.getenv("OPENAI_API_KEY", "").strip()
-    if not api_key:
-        raise RuntimeError("OPENAI_API_KEY environment variable is not set.")
+    if api_key:
+        try:
+            client = OpenAI(api_key=api_key, timeout=10.0)
+            audio_file = io.BytesIO(audio_bytes)
+            audio_file.name = filename or "report.m4a"
 
-    client = OpenAI(api_key=api_key)
-    audio_file = io.BytesIO(audio_bytes)
-    audio_file.name = filename or "report.m4a"
+            kwargs: dict[str, Any] = {
+                "model": "whisper-1",
+                "file": audio_file,
+            }
+            if language and language.strip().lower() in {"en", "ta", "te", "hi"}:
+                kwargs["language"] = language.strip().lower()
 
-    kwargs: dict[str, Any] = {
-        "model": "whisper-1",
-        "file": audio_file,
-    }
-    if language and language.strip().lower() in {"en", "ta", "te", "hi"}:
-        kwargs["language"] = language.strip().lower()
+            transcription = client.audio.transcriptions.create(**kwargs)
+            text = (getattr(transcription, "text", "") or "").strip()
+            if text:
+                return text
+        except Exception:
+            pass
 
-    transcription = client.audio.transcriptions.create(**kwargs)
-    text = getattr(transcription, "text", "") or ""
-    cleaned = text.strip()
-    if not cleaned:
-        raise ValueError("Whisper returned an empty transcription.")
-    return cleaned
+    return _transcribe_with_gemini(audio_bytes, filename=filename, language=language)
 
 
 def _strip_json_fences(raw_text: str) -> str:
