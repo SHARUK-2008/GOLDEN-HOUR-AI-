@@ -126,6 +126,36 @@ class BystanderApiService {
     throw Exception(_extractError(response));
   }
 
+  Future<Map<String, dynamic>> triggerAutoSos({
+    required String triggerSource,
+    required double latitude,
+    required double longitude,
+    required double peakGForce,
+    required double peakRotationRadS,
+    required List<Map<String, String>> familyContacts,
+  }) async {
+    final uri = Uri.parse('$baseUrl/bystander/auto-sos');
+    final response = await _client
+        .post(
+          uri,
+          headers: {'Content-Type': 'application/json'},
+          body: jsonEncode({
+            'trigger_source': triggerSource,
+            'latitude': latitude,
+            'longitude': longitude,
+            'peak_g_force': peakGForce,
+            'peak_rotation_rad_s': peakRotationRadS,
+            'family_contacts': familyContacts,
+          }),
+        )
+        .timeout(_requestTimeout);
+
+    if (response.statusCode >= 200 && response.statusCode < 300) {
+      return jsonDecode(response.body) as Map<String, dynamic>;
+    }
+    throw Exception(_extractError(response));
+  }
+
   String _extractError(http.Response response) {
     try {
       final decoded = jsonDecode(response.body);

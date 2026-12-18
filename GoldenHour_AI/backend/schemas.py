@@ -159,6 +159,24 @@ class HospitalResourcesUpdate(BaseModel):
     doctors_on_duty: int | None = Field(default=None, ge=0, le=200)
 
 
+class FamilyContact(BaseModel):
+    """Stored family contact for automated Non-Bystander SMS alerts."""
+
+    name: str = Field(..., min_length=1, max_length=100)
+    phone: str = Field(..., min_length=5, max_length=32)
+
+
+class AutoSosRequest(BaseModel):
+    """Automated crash/fall SOS triggered after 3-second cancel window expires."""
+
+    trigger_source: str = Field(default="accelerometer_gyroscope_impact", max_length=100)
+    latitude: float = Field(..., ge=-90.0, le=90.0)
+    longitude: float = Field(..., ge=-180.0, le=180.0)
+    peak_g_force: float = Field(default=3.2, ge=0.0)
+    peak_rotation_rad_s: float = Field(default=4.0, ge=0.0)
+    family_contacts: list[FamilyContact] = Field(default_factory=list)
+
+
 class BystanderReportResponse(BaseModel):
     """Combined response containing the saved emergency and first-aid guidance."""
 

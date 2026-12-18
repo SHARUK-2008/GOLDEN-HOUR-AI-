@@ -12,6 +12,7 @@ import '../services/bystander_api_service.dart';
 import '../services/web_audio_player.dart';
 import '../widgets/ambient_background.dart';
 import '../widgets/glass_container.dart';
+import 'non_bystander_panel.dart';
 
 class BystanderHomeScreen extends StatefulWidget {
   final BystanderApiService? apiService;
@@ -43,6 +44,7 @@ class _BystanderHomeScreenState extends State<BystanderHomeScreen>
   bool _isSubmitting = false;
   bool _isSpeaking = false;
   bool _isPreparingAudio = false;
+  bool _isNonBystanderMode = false;
   String? _errorMessage;
 
   BystanderReportResponse? _activeReport;
@@ -50,10 +52,10 @@ class _BystanderHomeScreenState extends State<BystanderHomeScreen>
   EmergencyRecord? _trackedEmergency;
   Timer? _statusTimer;
 
-  static const Color _navy = Color(0xFF0F172A);
-  static const Color _slate = Color(0xFF475569);
-  static const Color _coral = Color(0xFFE11D48);
-  static const Color _teal = Color(0xFF0D9488);
+  static const Color _navy = Color(0xFF1C1917);
+  static const Color _slate = Color(0xFF57534E);
+  static const Color _coral = Color(0xFFD97706);
+  static const Color _teal = Color(0xFFB45309);
 
   static const Map<String, String> _languages = {
     'en': 'English',
@@ -478,7 +480,7 @@ class _BystanderHomeScreenState extends State<BystanderHomeScreen>
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: const Color(0xFFF8FAFC),
+      backgroundColor: const Color(0xFFFFFDF7),
       body: AmbientBackground(
         child: SafeArea(
           child: Column(
@@ -550,7 +552,7 @@ class _BystanderHomeScreenState extends State<BystanderHomeScreen>
                       padding: const EdgeInsets.all(9),
                       decoration: BoxDecoration(
                         gradient: const LinearGradient(
-                          colors: [_coral, Color(0xFFBE123C)],
+                          colors: [_coral, Color(0xFFB45309)],
                         ),
                         borderRadius: BorderRadius.circular(12),
                         boxShadow: [
@@ -610,7 +612,7 @@ class _BystanderHomeScreenState extends State<BystanderHomeScreen>
                       padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 7),
                       decoration: BoxDecoration(
                         color: _gpsLocked
-                            ? const Color(0xFFCCFBF1)
+                            ? const Color(0xFFFEF3C7)
                             : const Color(0xFFFEF3C7),
                         borderRadius: BorderRadius.circular(999),
                         border: Border.all(
@@ -661,7 +663,7 @@ class _BystanderHomeScreenState extends State<BystanderHomeScreen>
                       decoration: BoxDecoration(
                         color: const Color(0xFFF1F5F9),
                         borderRadius: BorderRadius.circular(12),
-                        border: Border.all(color: const Color(0xFFE2E8F0)),
+                        border: Border.all(color: const Color(0xFFFDE68A)),
                       ),
                       child: Row(
                         mainAxisSize: MainAxisSize.min,
@@ -704,6 +706,79 @@ class _BystanderHomeScreenState extends State<BystanderHomeScreen>
   }
 
   Widget _buildLeftColumn() {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        GlassContainer(
+          padding: const EdgeInsets.all(6),
+          borderRadius: 16,
+          child: Row(
+            children: [
+              Expanded(
+                child: GestureDetector(
+                  onTap: () => setState(() => _isNonBystanderMode = false),
+                  child: AnimatedContainer(
+                    duration: const Duration(milliseconds: 220),
+                    padding: const EdgeInsets.symmetric(vertical: 11),
+                    decoration: BoxDecoration(
+                      color: !_isNonBystanderMode ? _coral : Colors.transparent,
+                      borderRadius: BorderRadius.circular(12),
+                    ),
+                    child: Text(
+                      'Bystander Mode',
+                      textAlign: TextAlign.center,
+                      style: TextStyle(
+                        color: !_isNonBystanderMode ? Colors.white : _slate,
+                        fontWeight: FontWeight.w800,
+                        fontSize: 13,
+                      ),
+                    ),
+                  ),
+                ),
+              ),
+              Expanded(
+                child: GestureDetector(
+                  onTap: () => setState(() => _isNonBystanderMode = true),
+                  child: AnimatedContainer(
+                    duration: const Duration(milliseconds: 220),
+                    padding: const EdgeInsets.symmetric(vertical: 11),
+                    decoration: BoxDecoration(
+                      color: _isNonBystanderMode ? _navy : Colors.transparent,
+                      borderRadius: BorderRadius.circular(12),
+                    ),
+                    child: Text(
+                      'Non-Bystander (Solo / Drive)',
+                      textAlign: TextAlign.center,
+                      style: TextStyle(
+                        color: _isNonBystanderMode ? const Color(0xFFFDE68A) : _slate,
+                        fontWeight: FontWeight.w800,
+                        fontSize: 13,
+                      ),
+                    ),
+                  ),
+                ),
+              ),
+            ],
+          ),
+        ),
+        const SizedBox(height: 14),
+        if (_isNonBystanderMode)
+          NonBystanderPanel(
+            api: _api,
+            latitude: _latitude ?? 13.0827,
+            longitude: _longitude ?? 80.2707,
+            onAutoSosDispatched: (emergency) {
+              setState(() => _trackedEmergency = emergency);
+              _startStatusPolling(emergency.emergencyId);
+            },
+          )
+        else
+          _buildBystanderReportCard(),
+      ],
+    );
+  }
+
+  Widget _buildBystanderReportCard() {
     return GlassContainer(
       padding: const EdgeInsets.all(24),
       borderRadius: 26,
@@ -750,7 +825,7 @@ class _BystanderHomeScreenState extends State<BystanderHomeScreen>
                             gradient: LinearGradient(
                               colors: _isRecording
                                   ? const [Color(0xFFEA580C), _coral]
-                                  : const [_coral, Color(0xFFBE123C)],
+                                  : const [_coral, Color(0xFFB45309)],
                               begin: Alignment.topLeft,
                               end: Alignment.bottomRight,
                             ),
@@ -827,7 +902,7 @@ class _BystanderHomeScreenState extends State<BystanderHomeScreen>
                   decoration: BoxDecoration(
                     color: Colors.white,
                     borderRadius: BorderRadius.circular(12),
-                    border: Border.all(color: const Color(0xFFE2E8F0)),
+                    border: Border.all(color: const Color(0xFFFDE68A)),
                     boxShadow: [
                       BoxShadow(
                         color: _navy.withValues(alpha: 0.03),
@@ -882,7 +957,7 @@ class _BystanderHomeScreenState extends State<BystanderHomeScreen>
             decoration: BoxDecoration(
               borderRadius: BorderRadius.circular(14),
               gradient: const LinearGradient(
-                colors: [_coral, Color(0xFFBE123C)],
+                colors: [_coral, Color(0xFFB45309)],
               ),
               boxShadow: [
                 BoxShadow(
@@ -1046,14 +1121,14 @@ class _BystanderHomeScreenState extends State<BystanderHomeScreen>
       decoration: BoxDecoration(
         color: Colors.white,
         borderRadius: BorderRadius.circular(14),
-        border: Border.all(color: const Color(0xFFE2E8F0)),
+        border: Border.all(color: const Color(0xFFFDE68A)),
       ),
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           CircleAvatar(
             radius: 14,
-            backgroundColor: const Color(0xFFCCFBF1),
+            backgroundColor: const Color(0xFFFEF3C7),
             child: Text(
               num,
               style: const TextStyle(
@@ -1149,16 +1224,16 @@ class _BystanderHomeScreenState extends State<BystanderHomeScreen>
                 duration: const Duration(milliseconds: 300),
                 padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
                 decoration: BoxDecoration(
-                  color: active ? const Color(0xFFCCFBF1) : const Color(0xFFF1F5F9),
+                  color: active ? const Color(0xFFFEF3C7) : const Color(0xFFF1F5F9),
                   borderRadius: BorderRadius.circular(9),
                   border: Border.all(
-                    color: active ? _teal : const Color(0xFFE2E8F0),
+                    color: active ? _teal : const Color(0xFFFDE68A),
                   ),
                 ),
                 child: Text(
                   entry.value.replaceAll('_', ' ').toUpperCase(),
                   style: TextStyle(
-                    color: active ? const Color(0xFF0F766E) : const Color(0xFF94A3B8),
+                    color: active ? const Color(0xFF92400E) : const Color(0xFF94A3B8),
                     fontSize: 10,
                     fontWeight: FontWeight.w700,
                   ),
@@ -1268,14 +1343,14 @@ class _BystanderHomeScreenState extends State<BystanderHomeScreen>
                   decoration: BoxDecoration(
                     color: Colors.white,
                     borderRadius: BorderRadius.circular(12),
-                    border: Border.all(color: const Color(0xFFE2E8F0)),
+                    border: Border.all(color: const Color(0xFFFDE68A)),
                   ),
                   child: Row(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       CircleAvatar(
                         radius: 12,
-                        backgroundColor: const Color(0xFFCCFBF1),
+                        backgroundColor: const Color(0xFFFEF3C7),
                         child: Text(
                           '${entry.key + 1}',
                           style: const TextStyle(
@@ -1315,7 +1390,7 @@ class _BystanderHomeScreenState extends State<BystanderHomeScreen>
                   const Text(
                     'IMPORTANT WARNINGS',
                     style: TextStyle(
-                      color: Color(0xFFBE123C),
+                      color: Color(0xFFB45309),
                       fontSize: 11,
                       fontWeight: FontWeight.w800,
                       letterSpacing: 0.8,

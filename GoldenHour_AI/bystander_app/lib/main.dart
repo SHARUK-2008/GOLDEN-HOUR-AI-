@@ -16,11 +16,11 @@ class GoldenHourBystanderApp extends StatelessWidget {
       debugShowCheckedModeBanner: false,
       theme: ThemeData(
         brightness: Brightness.light,
-        scaffoldBackgroundColor: const Color(0xFFF6F8FC),
+        scaffoldBackgroundColor: const Color(0xFFFFFDF7),
         colorScheme: ColorScheme.fromSeed(
-          seedColor: const Color(0xFF0D9488),
-          primary: const Color(0xFFE11D48),
-          secondary: const Color(0xFF0D9488),
+          seedColor: const Color(0xFFD97706),
+          primary: const Color(0xFFD97706),
+          secondary: const Color(0xFF1C1917),
           brightness: Brightness.light,
         ),
         useMaterial3: true,

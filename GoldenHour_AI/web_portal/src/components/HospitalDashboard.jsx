@@ -444,8 +444,29 @@ export default function HospitalDashboard() {
           </h3>
 
           {patients.length === 0 ? (
-            <div style={{ padding: 28, textAlign: 'center', color: '#64748b', fontSize: 13.5 }}>
-              No ambulances currently en route to {hospitalSession.name}.
+            <div style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
+              <div style={{ padding: 18, borderRadius: 16, background: '#fffbeb', border: '1px solid rgba(245,158,11,0.35)' }}>
+                <div style={{ fontWeight: 800, fontSize: 14.5, color: '#92400e', marginBottom: 4 }}>
+                  1 km Pre-Arrival Radar Active
+                </div>
+                <p style={{ margin: 0, color: '#57534e', fontSize: 13, lineHeight: 1.5 }}>
+                  No ambulances are currently routed to <strong>{hospitalSession.name}</strong>. As soon as a Dispatcher assigns an incoming patient—or an ambulance enters within <strong>1.0 km</strong>—this panel will flash an immediate ER preparation alert.
+                </p>
+              </div>
+              <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 10 }}>
+                <div style={{ padding: 14, borderRadius: 14, border: '1px solid #fde68a', background: '#fff' }}>
+                  <div style={{ fontSize: 11.5, fontWeight: 800, color: '#b45309', marginBottom: 4 }}>ACTIVE SPECIALTIES</div>
+                  <div style={{ fontSize: 12.5, fontWeight: 600 }}>
+                    {(hospitalSession.specialties || []).join(', ') || 'General Emergency'}
+                  </div>
+                </div>
+                <div style={{ padding: 14, borderRadius: 14, border: '1px solid #fde68a', background: '#fff' }}>
+                  <div style={{ fontSize: 11.5, fontWeight: 800, color: '#b45309', marginBottom: 4 }}>ER READINESS PROTOCOL</div>
+                  <div style={{ fontSize: 12.5, color: '#57534e' }}>
+                    Keep ICU &amp; General bed counts updated on the left so Dispatchers route accurately.
+                  </div>
+                </div>
+              </div>
             </div>
           ) : (
             <div style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>

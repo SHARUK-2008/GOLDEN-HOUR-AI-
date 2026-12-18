@@ -2,7 +2,7 @@ import 'dart:ui';
 
 import 'package:flutter/material.dart';
 
-/// Luminous light-mode frosted glass container with soft diffused shadow.
+/// White & champagne-gold frosted glass container with warm depth shadow.
 class GlassContainer extends StatelessWidget {
   final Widget child;
   final EdgeInsetsGeometry padding;
@@ -26,7 +26,7 @@ class GlassContainer extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final tint = tintColor ?? Colors.white;
-    final border = borderColor ?? Colors.white.withValues(alpha: 0.9);
+    final border = borderColor ?? const Color(0xFFF59E0B).withValues(alpha: 0.28);
 
     return Container(
       decoration: BoxDecoration(
@@ -34,12 +34,12 @@ class GlassContainer extends StatelessWidget {
         boxShadow: boxShadow ??
             [
               BoxShadow(
-                color: const Color(0xFF0F172A).withValues(alpha: 0.06),
-                blurRadius: 28,
-                offset: const Offset(0, 10),
+                color: const Color(0xFFB45309).withValues(alpha: 0.08),
+                blurRadius: 30,
+                offset: const Offset(0, 12),
               ),
               BoxShadow(
-                color: const Color(0xFF0D9488).withValues(alpha: 0.04),
+                color: const Color(0xFFF59E0B).withValues(alpha: 0.06),
                 blurRadius: 12,
                 offset: const Offset(0, 2),
               ),
@@ -57,8 +57,8 @@ class GlassContainer extends StatelessWidget {
                 begin: Alignment.topLeft,
                 end: Alignment.bottomRight,
                 colors: [
-                  tint.withValues(alpha: 0.88),
-                  tint.withValues(alpha: 0.68),
+                  tint.withValues(alpha: 0.92),
+                  tint.withValues(alpha: 0.76),
                 ],
               ),
               border: Border.all(color: border, width: 1.4),

@@ -226,12 +226,47 @@ export default function AmbulanceView() {
       </div>
 
       {!assignment?.has_assignment ? (
-        <div className="neon-glass" style={{ padding: 36, textAlign: 'center' }}>
-          <Ambulance size={44} color="#6d28d9" style={{ marginBottom: 10 }} />
-          <h3 style={{ margin: '0 0 6px' }}>Unit {driverSession.ambulance_id} is Standby</h3>
-          <p style={{ margin: 0, color: '#475569', fontSize: 13.5 }}>
-            Waiting for Dispatcher to allocate an emergency & hospital to your registered unit...
-          </p>
+        <div style={{ display: 'grid', gridTemplateColumns: 'minmax(340px, 1.15fr) minmax(300px, 1fr)', gap: 18 }}>
+          <div className="neon-glass" style={{ padding: 18 }}>
+            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 10 }}>
+              <h3 style={{ margin: 0, fontSize: 16, fontWeight: 800 }}>Live Unit GPS Position</h3>
+              <span className="gold-pill" style={{ fontSize: 11, fontWeight: 800, padding: '4px 10px', borderRadius: 999 }}>
+                ONLINE &amp; STANDBY
+              </span>
+            </div>
+            <DriverRouteMap ambulance={driverSession} emergency={null} hospital={null} />
+          </div>
+
+          <div style={{ display: 'flex', flexDirection: 'column', gap: 14 }}>
+            <div className="neon-glass" style={{ padding: 22 }}>
+              <div style={{ display: 'flex', alignItems: 'center', gap: 10, marginBottom: 10 }}>
+                <Ambulance size={26} color="#d97706" />
+                <div>
+                  <h3 style={{ margin: 0, fontSize: 17, fontWeight: 800 }}>Unit {driverSession.ambulance_id} Ready</h3>
+                  <div style={{ fontSize: 12, color: '#57534e' }}>Awaiting Dispatcher emergency allocation...</div>
+                </div>
+              </div>
+              <p style={{ margin: '0 0 12px', fontSize: 13, color: '#57534e', lineHeight: 1.5 }}>
+                Your ambulance is visible as a <strong>LIVE DRIVER</strong> in the Dispatcher Command portal. Once assigned, the patient pickup route, hospital details, and Google Maps links will appear here automatically.
+              </p>
+              <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6 }}>
+                {['Defibrillator', 'Ventilator', 'Oxygen Supply', 'Trauma Kit', '2 Paramedics'].map((item) => (
+                  <span key={item} className="gold-pill" style={{ fontSize: 11.5, fontWeight: 700, padding: '4px 10px', borderRadius: 999 }}>
+                    ✓ {item}
+                  </span>
+                ))}
+              </div>
+            </div>
+
+            <div className="neon-glass" style={{ padding: 18 }}>
+              <h4 style={{ margin: '0 0 8px', fontSize: 14.5, fontWeight: 800 }}>Driver Dispatch Protocol</h4>
+              <div style={{ fontSize: 12.5, color: '#57534e', lineHeight: 1.6 }}>
+                1. Accept assignment &amp; tap <strong>Patient Pickup</strong> navigation.<br />
+                2. Update status to <strong>On Scene</strong> &amp; <strong>Transporting</strong>.<br />
+                3. Approaching within <strong>1 km</strong> of hospital triggers the ER Pre-Arrival Alert.
+              </div>
+            </div>
+          </div>
         </div>
       ) : (
         <div style={{ display: 'grid', gridTemplateColumns: 'minmax(340px, 1.1fr) minmax(320px, 1fr)', gap: 18 }}>

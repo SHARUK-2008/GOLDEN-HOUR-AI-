@@ -15,6 +15,7 @@ class SplashScreen extends StatefulWidget {
 
 class _SplashScreenState extends State<SplashScreen>
     with TickerProviderStateMixin {
+  late final AnimationController _rippleController;
   late final AnimationController _entranceController;
   late final Animation<double> _fadeIn;
   late final Animation<Offset> _slideUp;
@@ -23,6 +24,11 @@ class _SplashScreenState extends State<SplashScreen>
   @override
   void initState() {
     super.initState();
+    _rippleController = AnimationController(
+      vsync: this,
+      duration: const Duration(milliseconds: 2200),
+    )..repeat();
+
     _entranceController = AnimationController(
       vsync: this,
       duration: const Duration(milliseconds: 900),
@@ -59,6 +65,7 @@ class _SplashScreenState extends State<SplashScreen>
   @override
   void dispose() {
     _navTimer?.cancel();
+    _rippleController.dispose();
     _entranceController.dispose();
     super.dispose();
   }
@@ -80,53 +87,86 @@ class _SplashScreenState extends State<SplashScreen>
                     child: GlassContainer(
                       padding: const EdgeInsets.symmetric(
                         horizontal: 30,
-                        vertical: 34,
+                        vertical: 32,
                       ),
                       borderRadius: 32,
+                      borderColor: const Color(0xFFF59E0B).withValues(alpha: 0.4),
                       child: Column(
                         mainAxisSize: MainAxisSize.min,
                         children: [
                           Container(
                             padding: const EdgeInsets.symmetric(
-                              horizontal: 12,
+                              horizontal: 14,
                               vertical: 6,
                             ),
                             decoration: BoxDecoration(
-                              color: const Color(0xFFFFE4E6),
+                              gradient: const LinearGradient(
+                                colors: [Color(0xFFFEF3C7), Color(0xFFFDE68A)],
+                              ),
                               borderRadius: BorderRadius.circular(999),
+                              border: Border.all(
+                                color: const Color(0xFFF59E0B).withValues(alpha: 0.45),
+                              ),
                             ),
                             child: const Row(
                               mainAxisSize: MainAxisSize.min,
                               children: [
                                 Icon(
-                                  Icons.emergency_rounded,
-                                  color: Color(0xFFE11D48),
-                                  size: 16,
+                                  Icons.auto_awesome_rounded,
+                                  color: Color(0xFFB45309),
+                                  size: 15,
                                 ),
                                 SizedBox(width: 6),
-                                Text(
-                                  'EMERGENCY RESPONSE AI',
-                                  style: TextStyle(
-                                    color: Color(0xFFBE123C),
-                                    fontSize: 11,
-                                    fontWeight: FontWeight.w800,
-                                    letterSpacing: 1.1,
+                                Flexible(
+                                  child: Text(
+                                    'GOLDEN HOUR AI • EMERGENCY MESH',
+                                    overflow: TextOverflow.ellipsis,
+                                    style: TextStyle(
+                                      color: Color(0xFF92400E),
+                                      fontSize: 10.5,
+                                      fontWeight: FontWeight.w800,
+                                      letterSpacing: 1.1,
+                                    ),
                                   ),
                                 ),
                               ],
                             ),
                           ),
-                          const SizedBox(height: 20),
-                          ClipRRect(
-                            borderRadius: BorderRadius.circular(22),
-                            child: Image.asset(
-                              'assets/images/hero_ambulance.jpg',
-                              height: 175,
-                              width: double.infinity,
-                              fit: BoxFit.cover,
-                            ),
+                          const SizedBox(height: 18),
+                          Stack(
+                            alignment: Alignment.center,
+                            children: [
+                              ClipRRect(
+                                borderRadius: BorderRadius.circular(22),
+                                child: Image.asset(
+                                  'assets/images/hero_ambulance.jpg',
+                                  height: 170,
+                                  width: double.infinity,
+                                  fit: BoxFit.cover,
+                                ),
+                              ),
+                              AnimatedBuilder(
+                                animation: _rippleController,
+                                builder: (context, _) {
+                                  final size = 54 + (_rippleController.value * 44);
+                                  final op = (1.0 - _rippleController.value) * 0.55;
+                                  return Container(
+                                    width: size,
+                                    height: size,
+                                    decoration: BoxDecoration(
+                                      shape: BoxShape.circle,
+                                      border: Border.all(
+                                        color: const Color(0xFFF59E0B)
+                                            .withValues(alpha: op),
+                                        width: 2.5,
+                                      ),
+                                    ),
+                                  );
+                                },
+                              ),
+                            ],
                           ),
-                          const SizedBox(height: 22),
+                          const SizedBox(height: 20),
                           RichText(
                             text: const TextSpan(
                               style: TextStyle(
@@ -136,48 +176,52 @@ class _SplashScreenState extends State<SplashScreen>
                               ),
                               children: [
                                 TextSpan(
-                                  text: 'GoldenHour ',
-                                  style: TextStyle(color: Color(0xFF0F172A)),
+                                  text: 'Golden',
+                                  style: TextStyle(color: Color(0xFF1C1917)),
+                                ),
+                                TextSpan(
+                                  text: 'Hour ',
+                                  style: TextStyle(color: Color(0xFFD97706)),
                                 ),
                                 TextSpan(
                                   text: 'AI',
-                                  style: TextStyle(color: Color(0xFFE11D48)),
+                                  style: TextStyle(color: Color(0xFF1C1917)),
                                 ),
                               ],
                             ),
                           ),
                           const SizedBox(height: 8),
                           const Text(
-                            'Fast multilingual triage, visual first-aid guidance, and real-time ambulance coordination.',
+                            'Multilingual voice triage, illustrated first-aid guidance, and real-time ambulance coordination.',
                             textAlign: TextAlign.center,
                             style: TextStyle(
-                              color: Color(0xFF475569),
+                              color: Color(0xFF57534E),
                               fontSize: 13.5,
                               height: 1.45,
                             ),
                           ),
-                          const SizedBox(height: 24),
+                          const SizedBox(height: 22),
                           SizedBox(
                             width: 210,
                             child: ClipRRect(
                               borderRadius: BorderRadius.circular(999),
                               child: const LinearProgressIndicator(
                                 minHeight: 5,
-                                backgroundColor: Color(0xFFE2E8F0),
+                                backgroundColor: Color(0xFFFEF3C7),
                                 valueColor: AlwaysStoppedAnimation<Color>(
-                                  Color(0xFF0D9488),
+                                  Color(0xFFD97706),
                                 ),
                               ),
                             ),
                           ),
-                          const SizedBox(height: 18),
+                          const SizedBox(height: 16),
                           TextButton(
                             onPressed: _goToHome,
                             child: const Text(
                               'Enter Emergency Portal →',
                               style: TextStyle(
-                                color: Color(0xFF0D9488),
-                                fontWeight: FontWeight.w700,
+                                color: Color(0xFFB45309),
+                                fontWeight: FontWeight.w800,
                                 fontSize: 14,
                               ),
                             ),

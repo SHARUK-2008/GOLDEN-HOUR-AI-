@@ -26,6 +26,7 @@ import {
 import AmbulanceView from './components/AmbulanceView';
 import DispatcherView from './components/DispatcherView';
 import HospitalDashboard from './components/HospitalDashboard';
+import WebSplashScreen from './components/WebSplashScreen';
 
 const ROLES = [
   {
@@ -88,6 +89,7 @@ const PIPELINE_STEPS = [
 ];
 
 export default function App() {
+  const [showSplash, setShowSplash] = useState(true);
   const [role, setRole] = useState(null);
   const [apiUrlInput, setApiUrlInput] = useState(getApiBaseUrl());
   const [showApiConfig, setShowApiConfig] = useState(false);
@@ -112,6 +114,10 @@ export default function App() {
     setApiBaseUrl(apiUrlInput);
     setShowApiConfig(false);
   };
+
+  if (showSplash) {
+    return <WebSplashScreen onComplete={() => setShowSplash(false)} />;
+  }
 
   return (
     <div style={{ minHeight: '100vh', padding: '16px 22px 36px' }}>

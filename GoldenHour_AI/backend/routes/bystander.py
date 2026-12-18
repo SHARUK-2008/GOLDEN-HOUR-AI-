@@ -5,8 +5,10 @@ from sqlalchemy.orm import Session
 from database import get_db
 from models import Emergency
 from schemas import (
+    AutoSosRequest,
     BystanderReportResponse,
     BystanderTextReportRequest,
+    EmergencyResponse,
     FirstAidGuidance,
     SupportedLanguage,
     TtsRequest,
@@ -197,3 +199,58 @@ def text_to_speech(payload: TtsRequest) -> Response:
             status_code=status.HTTP_502_BAD_GATEWAY,
             detail=f"TTS generation failed: {exc}",
         ) from exc
+
+
+@router.post(
+    "/auto-sos",
+    status_code=status.HTTP_201_CREATED,
+    summary="Trigger automated crash/fall SOS and prepare family SMS alert",
+)
+def trigger_auto_sos(
+    payload: AutoSosRequest,
+    db: Session = Depends(get_db),
+) -> dict:
+    """Persist an automated Non-Bystander crash/fall emergency for Dispatcher."""
+    contacts_summary = ", ".join(f"{c.name} ({c.phone})" for c in payload.family_contacts)
+    condition = (
+        f"Automated crash/fall detected ({payload.trigger_source}, "
+        f"{payload.peak_g_force:.1f}g / {payload.peak_rotation_rad_s:.1f} rad/s) — "
+        "user did not cancel within 3s."
+    )
+    injury_details = (
+        f"Family notified: {contacts_summary}" if contacts_summary else "Solo driver / home user"
+    )
+
+    emergency = Emergency(
+        emergency_type="auto_crash_or_fall",
+        patient_condition=condition,
+        injury_details=injury_details,
+        latitude=payload.latitude,
+        longitude=payload.longitude,
+        severity="critical",
+        status="reported",
+    )
+    try:
+        db.add(emergency)
+        db.commit()
+        db.refresh(emergency)
+    except SQLAlchemyError as exc:
+        db.rollback()
+        raise HTTPException(
+            status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
+            detail="Failed to save automated SOS emergency.",
+        ) from exc
+
+    maps_link = f"https://maps.google.com/?q={payload.latitude},{payload.longitude}"
+    sms_message = (
+        f"GOLDENHOUR AI EMERGENCY ALERT (#{emergency.emergency_id}): "
+        f"Possible crash/fall detected with no response in 3s. "
+        f"Live GPS: {payload.latitude:.5f}, {payload.longitude:.5f} ({maps_link}). "
+        f"Dispatcher has been alerted."
+    )
+
+    return {
+        "emergency": EmergencyResponse.model_validate(emergency).model_dump(),
+        "sms_message": sms_message,
+        "notified_contacts": [c.model_dump() for c in payload.family_contacts],
+    }

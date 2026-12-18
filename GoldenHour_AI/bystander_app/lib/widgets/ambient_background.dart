@@ -2,7 +2,7 @@ import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
 
-/// Soft luminous pearl-white background with drifting pastel medical glow orbs.
+/// Luminous white & champagne-gold background with drifting warm glow orbs.
 class AmbientBackground extends StatefulWidget {
   final Widget child;
 
@@ -39,9 +39,9 @@ class _AmbientBackgroundState extends State<AmbientBackground>
           begin: Alignment.topLeft,
           end: Alignment.bottomRight,
           colors: [
-            Color(0xFFF8FAFC),
-            Color(0xFFF0FDFA),
-            Color(0xFFFFF1F2),
+            Color(0xFFFFFFFF),
+            Color(0xFFFFFDF7),
+            Color(0xFFFEF9EE),
           ],
         ),
       ),
@@ -54,19 +54,19 @@ class _AmbientBackgroundState extends State<AmbientBackground>
               return Stack(
                 children: [
                   Positioned(
-                    top: -100 + math.sin(t) * 26,
+                    top: -100 + math.sin(t) * 28,
                     left: -80 + math.cos(t) * 24,
-                    child: _glowOrb(380, const Color(0xFF99F6E4), 0.45),
+                    child: _glowOrb(380, const Color(0xFFFDE68A), 0.55),
                   ),
                   Positioned(
-                    top: 140 + math.cos(t * 0.8) * 32,
+                    top: 150 + math.cos(t * 0.8) * 32,
                     right: -110 + math.sin(t * 0.8) * 24,
-                    child: _glowOrb(400, const Color(0xFFFECDD3), 0.45),
+                    child: _glowOrb(400, const Color(0xFFFBBF24), 0.28),
                   ),
                   Positioned(
                     bottom: -110 + math.sin(t * 1.1) * 24,
                     left: 140 + math.cos(t * 1.1) * 30,
-                    child: _glowOrb(360, const Color(0xFFBFDBFE), 0.40),
+                    child: _glowOrb(360, const Color(0xFFFEF3C7), 0.65),
                   ),
                 ],
               );

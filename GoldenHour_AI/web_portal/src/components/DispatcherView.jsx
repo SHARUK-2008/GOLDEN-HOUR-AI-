@@ -266,7 +266,7 @@ export default function DispatcherView() {
             />
           </div>
 
-          {activeEmergency && (
+          {activeEmergency ? (
             <div className="neon-glass" style={{ padding: 18 }}>
               <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 8 }}>
                 <h3 style={{ margin: 0, fontSize: 16, fontWeight: 800 }}>Incident #{activeEmergency.emergency_id} Triage</h3>
@@ -286,6 +286,26 @@ export default function DispatcherView() {
                   ))}
                 </div>
               )}
+            </div>
+          ) : (
+            <div className="neon-glass" style={{ padding: 18 }}>
+              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 8 }}>
+                <h3 style={{ margin: 0, fontSize: 16, fontWeight: 800 }}>Command Network Ready</h3>
+                <span className="gold-pill" style={{ fontSize: 10.5, fontWeight: 800, padding: '3px 9px', borderRadius: 999 }}>
+                  AWAITING SOS
+                </span>
+              </div>
+              <p style={{ margin: '0 0 12px', fontSize: 13, color: '#57534e', lineHeight: 1.5 }}>
+                All <strong>{hospitals.length}</strong> Chennai hospitals and <strong>{ambulances.length}</strong> ambulance units are plotted on the live map above. Any emergency submitted from the Bystander App will appear automatically in 5 seconds.
+              </p>
+              <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 10 }}>
+                <div style={{ padding: 10, borderRadius: 12, background: '#fffbeb', border: '1px solid rgba(245,158,11,0.3)', fontSize: 12 }}>
+                  <strong>Hospital Matching:</strong> Weighted by ICU beds, Cath Lab/Trauma OT, specialists &amp; ETA.
+                </div>
+                <div style={{ padding: 10, borderRadius: 12, background: '#fffbeb', border: '1px solid rgba(245,158,11,0.3)', fontSize: 12 }}>
+                  <strong>Human-in-the-Loop:</strong> Dispatcher reviews AI triage and approves final hospital &amp; van.
+                </div>
+              </div>
             </div>
           )}
         </section>
