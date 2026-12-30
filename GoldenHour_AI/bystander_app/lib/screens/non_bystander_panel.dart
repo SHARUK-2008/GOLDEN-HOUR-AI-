@@ -39,12 +39,10 @@ class _NonBystanderPanelState extends State<NonBystanderPanel> {
   final TextEditingController _nameController = TextEditingController();
   final TextEditingController _phoneController = TextEditingController();
 
-  final List<FamilyContactEntry> _contacts = [
-    const FamilyContactEntry(name: 'Family Emergency', phone: '+919876543210'),
-  ];
+  final List<FamilyContactEntry> _contacts = [];
 
   StreamSubscription<SensorSample>? _sensorSub;
-  bool _guardActive = true;
+  bool _guardActive = false; // P0.4: explicit opt-in (automatic detection OFF by default)
   double _currentG = 1.0;
   double _currentRot = 0.0;
 
@@ -383,7 +381,7 @@ class _NonBystanderPanelState extends State<NonBystanderPanel> {
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       const Text(
-                        'DISPATCHER & FAMILY SMS ALERT TRIGGERED',
+                        'TEST SOS SENT · FAMILY SMS UNVERIFIED (Pending user confirmation in SMS app)',
                         style: TextStyle(
                           color: Color(0xFF92400E),
                           fontWeight: FontWeight.w800,

@@ -195,6 +195,142 @@ Return ONLY valid JSON with these exact keys:
     }
 
 
+def _fallback_editable_fields(transcript: str, language_hint: str) -> dict[str, Any]:
+    """Deterministic editable-field extraction if Gemini is slow, offline, or unconfigured."""
+    text = (transcript or "").strip()
+    lower = text.lower()
+
+    incident_type = "unclassified"
+    if any(k in lower for k in ("crash", "accident", "bike", "car", "bus", "collision", "road")):
+        incident_type = "road_accident"
+    elif any(k in lower for k in ("cardiac", "heart", "chest pain", "unconscious", "not breathing")):
+        incident_type = "cardiac_or_breathing"
+    elif any(k in lower for k in ("burn", "fire", "scald")):
+        incident_type = "burns"
+    elif any(k in lower for k in ("chok", "airway")):
+        incident_type = "choking"
+
+    location = None
+    loc_match = re.search(r"(?:near|at|opposite|beside|daggara|paas)\s+([a-z0-9 ,\-]{3,45})", lower)
+    if loc_match:
+        location = loc_match.group(1).strip(" .,")
+    elif any(k in lower for k in ("punjagutta", "flyover", "begumpet", "mehdipatnam", "ameerpet", "koti")):
+        location = text[:45]
+
+    victim_count = None
+    vc_match = re.search(r"\b(\d{1,2})\s*(?:people|persons|injured|victims|members|mandi|log)\b", lower)
+    if vc_match:
+        victim_count = int(vc_match.group(1))
+    elif any(k in lower for k in ("two ", "iddaru", "do log", "रेंడు")):
+        victim_count = 2
+    elif any(k in lower for k in ("one ", "single", "okaru", "ek ")):
+        victim_count = 1
+
+    symptoms = []
+    for key, label in (
+        ("unconscious", "unconscious"), ("behosh", "unconscious"), ("spruha ledu", "unconscious"),
+        ("not breathing", "not breathing"), ("no breath", "not breathing"), ("saans nahi", "not breathing"), ("swasa ledu", "not breathing"),
+        ("bleed", "bleeding"), ("blood", "bleeding"), ("raktham", "bleeding"), ("khoon", "bleeding"),
+        ("burn", "burn"), ("chest pain", "chest pain"), ("fracture", "suspected fracture"),
+    ):
+        if key in lower and label not in symptoms:
+            symptoms.append(label)
+
+    uncertain: list[str] = []
+    if not location:
+        uncertain.append("location")
+    if incident_type == "unclassified":
+        uncertain.append("incident_type")
+    if victim_count is None:
+        uncertain.append("victim_count")
+    if not symptoms:
+        uncertain.append("symptoms")
+    if any(w in lower for w in ("maybe", "unsure", "unknown", "not sure", "other side")):
+        uncertain.append("location")
+
+    return {
+        "location": location,
+        "incident_type": incident_type,
+        "victim_count": victim_count,
+        "symptoms": ", ".join(symptoms) if symptoms else None,
+        "detected_language": language_hint or "en",
+        "uncertain_fields": sorted(set(uncertain)),
+        "extraction_source": "deterministic_fallback",
+        "notice": "No diagnosis or medical advice generated. Verify uncertain fields manually.",
+    }
+
+
+def extract_editable_fields(transcript: str, language_hint: str = "en") -> dict[str, Any]:
+    """Turn Telugu-English, Hindi, Tamil, or English text into editable intake fields.
+
+    Uses Gemini when configured (6s hard cap) and cleanly falls back to
+    deterministic extraction on timeout, missing key, or network error.
+    Never outputs diagnoses or invented first-aid instructions.
+    """
+    text = (transcript or "").strip()
+    if not text:
+        return _fallback_editable_fields("", language_hint)
+
+    api_key = os.getenv("GEMINI_API_KEY", "").strip()
+    if not api_key:
+        return _fallback_editable_fields(text, language_hint)
+
+    client = genai.Client(api_key=api_key, http_options={"timeout": 8_000})
+    prompt = f"""Extract structured emergency intake facts ONLY from this text (may be Telugu-English, Hindi, Tamil, or English).
+Rules:
+- Do NOT diagnose any condition.
+- Do NOT invent first-aid advice or facts not stated.
+- Use null for any missing or unclear value and list its key inside "uncertain_fields".
+
+Text (hint: {language_hint}):
+\"\"\"{text}\"\"\"
+
+Return ONLY valid JSON with keys:
+- "location": string or null
+- "incident_type": short label (e.g. "road_accident", "cardiac_or_breathing", "burns", "choking", "unclassified")
+- "victim_count": integer or null
+- "symptoms": comma-separated observed words or null
+- "detected_language": "te", "hi", "ta", "en", or "code_mixed"
+- "uncertain_fields": array of keys from ["location","incident_type","victim_count","symptoms"] that are unclear or missing
+"""
+    executor = ThreadPoolExecutor(max_workers=1)
+    try:
+        future = executor.submit(
+            client.interactions.create,
+            model="gemini-3.5-flash-lite",
+            input=prompt,
+            store=False,
+        )
+        interaction = future.result(timeout=6.0)
+        parsed = json.loads(_strip_json_fences(interaction.output_text or ""))
+        if not isinstance(parsed, dict):
+            return _fallback_editable_fields(text, language_hint)
+        vc = parsed.get("victim_count")
+        vc_int = int(vc) if isinstance(vc, (int, float)) and 1 <= int(vc) <= 50 else None
+        uncertain = [
+            str(x) for x in (parsed.get("uncertain_fields") or [])
+            if x in {"location", "incident_type", "victim_count", "symptoms"}
+        ]
+        if not parsed.get("location") and "location" not in uncertain:
+            uncertain.append("location")
+        if vc_int is None and "victim_count" not in uncertain:
+            uncertain.append("victim_count")
+        return {
+            "location": str(parsed["location"]).strip() if parsed.get("location") else None,
+            "incident_type": str(parsed.get("incident_type") or "unclassified").strip()[:80],
+            "victim_count": vc_int,
+            "symptoms": str(parsed["symptoms"]).strip() if parsed.get("symptoms") else None,
+            "detected_language": str(parsed.get("detected_language") or language_hint).strip()[:16],
+            "uncertain_fields": sorted(set(uncertain)),
+            "extraction_source": "gemini_live",
+            "notice": "Review and edit extracted fields. No diagnosis or invented first-aid advice.",
+        }
+    except Exception:
+        return _fallback_editable_fields(text, language_hint)
+    finally:
+        executor.shutdown(wait=False, cancel_futures=True)
+
+
 def synthesize_speech(text: str, language: str = "en") -> bytes:
     """Generate natural regional-language speech (WAV) using Gemini TTS."""
     api_key = os.getenv("GEMINI_API_KEY", "").strip()

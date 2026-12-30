@@ -1,0 +1,40 @@
+{
+  "label": "SYNTHETIC SIMULATION ONLY (30 identical seeded cases) \u2014 NOT clinical outcomes",
+  "assumptions": [
+    "3 fictional hospitals (SIM-A, SIM-B, SIM-C); horizon = 120s",
+    "SIM-A silent: 40% | SIM-B limited: 30% | SIM-C unavailable: 15%",
+    "Mid-trip withdrawal of confirmed primary: 30%",
+    "Warm backup accepts standby: 80% | reconfirm time: 8\u201318s | no-backup re-search: +25s + reply",
+    "Warm backup is NOT a reserved bed; every destination change requires human confirmation."
+  ],
+  "seed": 20261230,
+  "results": {
+    "sequential": {
+      "n_cases": 30,
+      "unresolved_cases": 2,
+      "unresolved_pct": 6.7,
+      "time_to_confirmed_median_s": 37.9,
+      "time_to_confirmed_p90_s": 94.3,
+      "total_requests_sent": 49,
+      "avg_requests_per_case": 1.63
+    },
+    "recovery_no_backup": {
+      "n_cases": 30,
+      "unresolved_cases": 1,
+      "unresolved_pct": 3.3,
+      "time_to_confirmed_median_s": 23.9,
+      "time_to_confirmed_p90_s": 81.7,
+      "total_requests_sent": 100,
+      "avg_requests_per_case": 3.33
+    },
+    "recovery_with_warm_backup": {
+      "n_cases": 30,
+      "unresolved_cases": 1,
+      "unresolved_pct": 3.3,
+      "time_to_confirmed_median_s": 23.7,
+      "time_to_confirmed_p90_s": 39.7,
+      "total_requests_sent": 122,
+      "avg_requests_per_case": 4.07
+    }
+  }
+}

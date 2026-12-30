@@ -21,6 +21,6 @@ class ApiConfig {
       // Default to 127.0.0.1 for USB adb reverse; emulators can switch to 10.0.2.2 in Server Settings.
       return 'http://127.0.0.1:8010';
     }
-    return 'http://localhost:8010';
+    return 'http://127.0.0.1:8010';
   }
 }

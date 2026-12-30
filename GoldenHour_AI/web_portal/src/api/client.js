@@ -2,7 +2,7 @@ let customApiUrl = null;
 
 export function getApiBaseUrl() {
   if (customApiUrl) return customApiUrl;
-  return (import.meta.env.VITE_API_BASE_URL || 'http://localhost:8010').replace(/\/+$/, '');
+  return (import.meta.env.VITE_API_BASE_URL || 'http://127.0.0.1:8010').replace(/\/+$/, '');
 }
 
 export function setApiBaseUrl(url) {

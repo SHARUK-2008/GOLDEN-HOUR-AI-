@@ -18,6 +18,35 @@ class BystanderApiService {
 
   static const Duration _requestTimeout = Duration(seconds: 25);
 
+  Future<Map<String, dynamic>> submitIdempotentReportV2({
+    required String clientEventId,
+    required String text,
+    required String language,
+    double? latitude,
+    double? longitude,
+  }) async {
+    final uri = Uri.parse('$baseUrl/reports');
+    final response = await _client
+        .post(
+          uri,
+          headers: {'Content-Type': 'application/json'},
+          body: jsonEncode({
+            'client_event_id': clientEventId,
+            'source': 'app_sos',
+            'language': language,
+            'raw_transcript': text,
+            'latitude': latitude,
+            'longitude': longitude,
+          }),
+        )
+        .timeout(_requestTimeout);
+
+    if (response.statusCode >= 200 && response.statusCode < 300) {
+      return jsonDecode(response.body) as Map<String, dynamic>;
+    }
+    throw Exception(_extractError(response));
+  }
+
   Future<BystanderReportResponse> reportText({
     required String text,
     required String language,

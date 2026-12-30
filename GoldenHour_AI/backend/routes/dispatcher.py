@@ -182,6 +182,24 @@ def confirm_dispatch(
             detail=f"Ambulance {payload.ambulance_id} not found.",
         )
 
+    active_conflict = (
+        db.query(Emergency)
+        .filter(
+            Emergency.assigned_ambulance_id == ambulance["ambulance_id"],
+            Emergency.emergency_id != emergency_id,
+            Emergency.status.notin_(["resolved", "cancelled"]),
+        )
+        .first()
+    )
+    if active_conflict is not None:
+        raise HTTPException(
+            status_code=status.HTTP_409_CONFLICT,
+            detail=(
+                f"Ambulance {ambulance['ambulance_id']} already has active emergency "
+                f"#{active_conflict.emergency_id}. Use atomic /assignments for concurrent offers."
+            ),
+        )
+
     dist_km = haversine_km(
         emergency.latitude,
         emergency.longitude,

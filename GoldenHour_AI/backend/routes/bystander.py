@@ -218,7 +218,9 @@ def trigger_auto_sos(
         "user did not cancel within 3s."
     )
     injury_details = (
-        f"Family notified: {contacts_summary}" if contacts_summary else "Solo driver / home user"
+        f"Family SMS alert: UNVERIFIED (pending user confirmation for {contacts_summary})"
+        if contacts_summary
+        else "Solo driver / home user (no emergency contacts stored)"
     )
 
     emergency = Emergency(
@@ -243,14 +245,16 @@ def trigger_auto_sos(
 
     maps_link = f"https://maps.google.com/?q={payload.latitude},{payload.longitude}"
     sms_message = (
-        f"GOLDENHOUR AI EMERGENCY ALERT (#{emergency.emergency_id}): "
+        f"GOLDENHOUR AI TEST EMERGENCY ALERT (#{emergency.emergency_id}): "
         f"Possible crash/fall detected with no response in 3s. "
-        f"Live GPS: {payload.latitude:.5f}, {payload.longitude:.5f} ({maps_link}). "
-        f"Dispatcher has been alerted."
+        f"Location: {payload.latitude:.5f}, {payload.longitude:.5f} ({maps_link}). "
+        f"NOTE: Verify safety and call 108 / 112 if needed."
     )
 
     return {
         "emergency": EmergencyResponse.model_validate(emergency).model_dump(),
         "sms_message": sms_message,
-        "notified_contacts": [c.model_dump() for c in payload.family_contacts],
+        "delivery_status": "unverified",
+        "pending_contacts": [c.model_dump() for c in payload.family_contacts],
+        "notice": "SMS app launch is NOT delivery confirmation. Never mark family notified until verified.",
     }

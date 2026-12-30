@@ -9,6 +9,8 @@ import 'package:record/record.dart';
 import '../config/api_config.dart';
 import '../models/emergency_models.dart';
 import '../services/bystander_api_service.dart';
+import '../services/offline_queue_store.dart';
+import '../services/offline_triage_service.dart';
 import '../services/web_audio_player.dart';
 import '../widgets/ambient_background.dart';
 import '../widgets/glass_container.dart';
@@ -26,6 +28,8 @@ class BystanderHomeScreen extends StatefulWidget {
 class _BystanderHomeScreenState extends State<BystanderHomeScreen>
     with TickerProviderStateMixin {
   late final BystanderApiService _api;
+  final OfflineTriageService _offlineTriage = OfflineTriageService();
+  final OfflineQueueStore _offlineQueueStore = OfflineQueueStore();
   final TextEditingController _reportController = TextEditingController();
   final AudioRecorder _recorder = AudioRecorder();
   final FlutterTts _tts = FlutterTts();
@@ -46,6 +50,10 @@ class _BystanderHomeScreenState extends State<BystanderHomeScreen>
   bool _isPreparingAudio = false;
   bool _isNonBystanderMode = false;
   String? _errorMessage;
+  String? _queuedEventId;
+  // Retained for offline retry metadata
+  // ignore: unused_field
+  String? _queuedText;
 
   BystanderReportResponse? _activeReport;
   FirstAidGuidance? _activeFirstAid;
@@ -127,7 +135,22 @@ class _BystanderHomeScreenState extends State<BystanderHomeScreen>
         setState(() => _isSpeaking = false);
       }
     });
+    _restoreOfflineDraft();
     _fetchLocation();
+  }
+
+  Future<void> _restoreOfflineDraft() async {
+    final draft = await _offlineQueueStore.loadDraft();
+    if (!mounted || draft == null) return;
+    setState(() {
+      _queuedEventId = draft['client_event_id'] as String?;
+      _queuedText = draft['text'] as String?;
+      if (_reportController.text.isEmpty && _queuedText != null) {
+        _reportController.text = _queuedText!;
+      }
+      _errorMessage =
+          'NOT SENT — Restored offline draft (${_queuedEventId ?? "local"}). Tap Send to deliver exact-once.';
+    });
   }
 
   @override
@@ -247,13 +270,38 @@ class _BystanderHomeScreenState extends State<BystanderHomeScreen>
           _errorMessage = 'Please describe the emergency or tap a quick scenario above.');
       return;
     }
+    final eventId = _queuedEventId ?? 'FLUTTER-${DateTime.now().millisecondsSinceEpoch}';
+    _queuedEventId = eventId;
+    _queuedText = text;
+    await _offlineQueueStore.saveDraft({
+      'client_event_id': eventId,
+      'text': text,
+      'language': _selectedLanguage,
+    });
     await _runSubmission(() async {
-      return _api.reportText(
+      // Also enqueue idempotently against v2 /reports (exact-once delivery).
+      try {
+        await _api.submitIdempotentReportV2(
+          clientEventId: eventId,
+          text: text,
+          language: _selectedLanguage,
+          latitude: _latitude,
+          longitude: _longitude,
+        );
+      } catch (_) {
+        // If unreachable, outer catch shows NOT SENT and retains _queuedEventId for retry.
+        rethrow;
+      }
+      final res = await _api.reportText(
         text: text,
         language: _selectedLanguage,
-        latitude: _latitude ?? 13.0827,
-        longitude: _longitude ?? 80.2707,
+        latitude: _latitude ?? 17.4235,
+        longitude: _longitude ?? 78.4508,
       );
+      _queuedEventId = null;
+      _queuedText = null;
+      await _offlineQueueStore.clearDraft();
+      return res;
     });
   }
 
@@ -283,8 +331,32 @@ class _BystanderHomeScreenState extends State<BystanderHomeScreen>
       });
       _startStatusPolling(result.emergency.emergencyId);
     } catch (e) {
-      if (!mounted) return;
-      setState(() => _errorMessage = e.toString().replaceFirst('Exception: ', ''));
+      // Honest offline fallback (B3): never claim the report was sent!
+      // Load bundled versioned local KB card with red-flag priority + BM25.
+      try {
+        final localCard = await _offlineTriage.lookupOffline(
+          queryText: _reportController.text.trim(),
+          language: _selectedLanguage,
+        );
+        if (!mounted) return;
+        setState(() {
+          _activeFirstAid = FirstAidGuidance(
+            category: localCard['category'] as String,
+            title: localCard['title'] as String,
+            language: localCard['language'] as String,
+            steps: List<String>.from(localCard['steps'] as List<dynamic>),
+            warnings: List<String>.from(localCard['warnings'] as List<dynamic>),
+            source: '${localCard['source']} (${localCard['match_reason']})',
+          );
+          final errDetail = e.toString().replaceFirst('Exception: ', '');
+          _errorMessage =
+              'NOT SENT — Offline / queued (${_queuedEventId ?? "local"}) for exact-once retry ($errDetail). Showing local review-pending card only; dial 108 / 112 for real emergencies.';
+        });
+      } catch (_) {
+        if (!mounted) return;
+        setState(() => _errorMessage =
+            'NOT SENT — ${e.toString().replaceFirst('Exception: ', '')}');
+      }
     } finally {
       if (mounted) {
         setState(() => _isSubmitting = false);
@@ -489,6 +561,20 @@ class _BystanderHomeScreenState extends State<BystanderHomeScreen>
         child: SafeArea(
           child: Column(
             children: [
+              Container(
+                width: double.infinity,
+                color: const Color(0xFF0E2433),
+                padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 6),
+                child: const Text(
+                  'TEST NETWORK · Not connected to official 108 / 112 dispatch. Real emergency? Use your phone dialler for 108 or 112.',
+                  textAlign: TextAlign.center,
+                  style: TextStyle(
+                    color: Color(0xFFFDE68A),
+                    fontSize: 10.5,
+                    fontWeight: FontWeight.w700,
+                  ),
+                ),
+              ),
               _buildGlassTopBar(),
               Expanded(
                 child: FadeTransition(
